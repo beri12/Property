@@ -39,3 +39,11 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# monorepo build output
+packages/*/dist/
+apps/api/dist/
+coverage/
+.env
+!.env.example
+apps/api/src/generated/

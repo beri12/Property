@@ -1,0 +1,24 @@
+import { BadRequestException, PipeTransform } from '@nestjs/common';
+import type { z } from 'zod';
+
+/**
+ * Validates and transforms input with a shared Zod schema from @estatex/shared,
+ * so the API and clients use identical validation rules.
+ */
+export class ZodPipe<S extends z.ZodType> implements PipeTransform<unknown, z.output<S>> {
+  constructor(private readonly schema: S) {}
+
+  transform(value: unknown): z.output<S> {
+    const result = this.schema.safeParse(value ?? {});
+    if (!result.success) {
+      throw new BadRequestException({
+        code: 'VALIDATION_FAILED',
+        message: 'Request validation failed',
+        details: result.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
+      });
+    }
+    return result.data;
+  }
+}
+
+export const zod = <S extends z.ZodType>(schema: S) => new ZodPipe(schema);
