@@ -67,8 +67,11 @@ export class StripeAdapter implements PaymentProviderAdapter {
     const timestamp = Number(parts.find(([k]) => k === 't')?.[1]);
     const signatures = parts.filter(([k]) => k === 'v1').map(([, v]) => v);
     if (!timestamp || !signatures.length) throw new WebhookVerificationError('Malformed signature header');
-    if (Math.abs(nowSeconds - timestamp) > SIGNATURE_TOLERANCE_SECONDS) throw new WebhookVerificationError('Signature timestamp outside tolerance');
-    const expected = createHmac('sha256', this.env.STRIPE_WEBHOOK_SECRET).update(`${timestamp}.${rawBody.toString('utf8')}`).digest('hex');
+    if (Math.abs(nowSeconds - timestamp) > SIGNATURE_TOLERANCE_SECONDS)
+      throw new WebhookVerificationError('Signature timestamp outside tolerance');
+    const expected = createHmac('sha256', this.env.STRIPE_WEBHOOK_SECRET)
+      .update(`${timestamp}.${rawBody.toString('utf8')}`)
+      .digest('hex');
     if (!signatures.some((s) => safeEqual(s, expected))) throw new WebhookVerificationError('Signature mismatch');
   }
 

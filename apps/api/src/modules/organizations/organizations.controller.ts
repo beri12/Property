@@ -1,13 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
-import {
-  addMemberSchema,
-  createOrganizationSchema,
-  Permission,
-  updateMemberSchema,
-  updateOrganizationSchema,
-} from '@estatex/shared';
+import { addMemberSchema, createOrganizationSchema, Permission, updateMemberSchema, updateOrganizationSchema } from '@estatex/shared';
 import { OrganizationsService } from './organizations.service';
 import { zod } from '../../common/pipes/zod.pipe';
 import { ApiZodBody } from '../../common/decorators/api-zod.decorator';

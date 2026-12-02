@@ -120,7 +120,11 @@ export class InquiriesService {
     return this.prisma.$transaction(async (tx) => {
       await this.entitlements.lock(orgId, tx);
       const ent = await this.entitlements.getEntitlements(orgId, tx);
-      const locked = await tx.propertyInquiry.findMany({ where: { organizationId: orgId, isLocked: true }, orderBy: { createdAt: 'asc' }, select: { id: true } });
+      const locked = await tx.propertyInquiry.findMany({
+        where: { organizationId: orgId, isLocked: true },
+        orderBy: { createdAt: 'asc' },
+        select: { id: true },
+      });
       if (!locked.length) return 0;
       let ids = locked.map((l) => l.id);
       if (ent.monthlyLeads !== null) {

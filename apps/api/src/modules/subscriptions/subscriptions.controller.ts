@@ -57,7 +57,11 @@ export class SubscriptionsController {
   @Post('trial')
   @RequirePermissions(Permission.BILLING_MANAGE)
   @ApiZodBody(trialSchema)
-  trial(@Param('orgId', ParseUUIDPipe) orgId: string, @Body(zod(trialSchema)) body: z.output<typeof trialSchema>, @CurrentUser() user: AuthUser) {
+  trial(
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Body(zod(trialSchema)) body: z.output<typeof trialSchema>,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.billing.startTrial(orgId, user.id, body.planCode);
   }
 

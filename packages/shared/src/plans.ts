@@ -31,10 +31,7 @@ export interface Entitlements {
   apiAccess: boolean;
 }
 
-export type QuotaKey = Exclude<
-  EntitlementKey,
-  'advancedAnalytics' | 'apiAccess' | 'featuredCreditsMonthly'
->;
+export type QuotaKey = Exclude<EntitlementKey, 'advancedAnalytics' | 'apiAccess' | 'featuredCreditsMonthly'>;
 
 export const PlanCode = {
   FREE: 'FREE',
@@ -48,23 +45,63 @@ export type PlanCode = (typeof PlanCode)[keyof typeof PlanCode];
 /** Default entitlements used by the seed script and as the no-subscription fallback. */
 export const DEFAULT_PLAN_ENTITLEMENTS: Record<PlanCode, Entitlements> = {
   FREE: {
-    maxActiveListings: 2, maxTeamMembers: 1, maxBranches: 1, maxProjects: 0, maxUnits: 0,
-    monthlyLeads: 20, storageMb: 200, featuredCreditsMonthly: 0, advancedAnalytics: false, apiAccess: false,
+    maxActiveListings: 2,
+    maxTeamMembers: 1,
+    maxBranches: 1,
+    maxProjects: 0,
+    maxUnits: 0,
+    monthlyLeads: 20,
+    storageMb: 200,
+    featuredCreditsMonthly: 0,
+    advancedAnalytics: false,
+    apiAccess: false,
   },
   STARTER: {
-    maxActiveListings: 10, maxTeamMembers: 2, maxBranches: 1, maxProjects: 1, maxUnits: 50,
-    monthlyLeads: 100, storageMb: 2_000, featuredCreditsMonthly: 0, advancedAnalytics: false, apiAccess: false,
+    maxActiveListings: 10,
+    maxTeamMembers: 2,
+    maxBranches: 1,
+    maxProjects: 1,
+    maxUnits: 50,
+    monthlyLeads: 100,
+    storageMb: 2_000,
+    featuredCreditsMonthly: 0,
+    advancedAnalytics: false,
+    apiAccess: false,
   },
   PROFESSIONAL: {
-    maxActiveListings: 50, maxTeamMembers: 10, maxBranches: 2, maxProjects: 5, maxUnits: 500,
-    monthlyLeads: 1_000, storageMb: 20_000, featuredCreditsMonthly: 5, advancedAnalytics: true, apiAccess: false,
+    maxActiveListings: 50,
+    maxTeamMembers: 10,
+    maxBranches: 2,
+    maxProjects: 5,
+    maxUnits: 500,
+    monthlyLeads: 1_000,
+    storageMb: 20_000,
+    featuredCreditsMonthly: 5,
+    advancedAnalytics: true,
+    apiAccess: false,
   },
   BUSINESS: {
-    maxActiveListings: 250, maxTeamMembers: 50, maxBranches: 10, maxProjects: 25, maxUnits: 5_000,
-    monthlyLeads: 10_000, storageMb: 100_000, featuredCreditsMonthly: 25, advancedAnalytics: true, apiAccess: false,
+    maxActiveListings: 250,
+    maxTeamMembers: 50,
+    maxBranches: 10,
+    maxProjects: 25,
+    maxUnits: 5_000,
+    monthlyLeads: 10_000,
+    storageMb: 100_000,
+    featuredCreditsMonthly: 25,
+    advancedAnalytics: true,
+    apiAccess: false,
   },
   ENTERPRISE: {
-    maxActiveListings: null, maxTeamMembers: null, maxBranches: null, maxProjects: null, maxUnits: null,
-    monthlyLeads: null, storageMb: null, featuredCreditsMonthly: 100, advancedAnalytics: true, apiAccess: true,
+    maxActiveListings: null,
+    maxTeamMembers: null,
+    maxBranches: null,
+    maxProjects: null,
+    maxUnits: null,
+    monthlyLeads: null,
+    storageMb: null,
+    featuredCreditsMonthly: 100,
+    advancedAnalytics: true,
+    apiAccess: true,
   },
 };

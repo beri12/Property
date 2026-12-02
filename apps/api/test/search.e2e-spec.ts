@@ -22,14 +22,61 @@ describe('Marketplace search & listing detail (e2e)', () => {
     await resetData(ctx.prisma);
     owner = await registerUser(ctx);
     orgId = await createOrg(ctx, owner);
-    await ctx.http().post(`${API}/organizations/${orgId}/subscription/trial`).set(auth(owner)).send({ planCode: 'PROFESSIONAL' }).expect(201);
+    await ctx
+      .http()
+      .post(`${API}/organizations/${orgId}/subscription/trial`)
+      .set(auth(owner))
+      .send({ planCode: 'PROFESSIONAL' })
+      .expect(201);
 
     const rows = [
-      { key: 'villa', title: 'Modern villa with pool in Bole', propertyType: 'VILLA', price: '45000000', bedrooms: 5, neighborhood: 'Bole' },
-      { key: 'apt3', title: 'Modern three bedroom apartment', propertyType: 'APARTMENT', price: '14500000', bedrooms: 3, neighborhood: 'Kazanchis', amenities: ['Parking', 'Lift'] },
-      { key: 'apt2', title: 'Cozy two bedroom apartment', propertyType: 'APARTMENT', price: '9000000', bedrooms: 2, neighborhood: 'Sarbet', amenities: ['Lift'] },
-      { key: 'rent', title: 'Furnished apartment for rent', propertyType: 'APARTMENT', price: '60000', bedrooms: 2, neighborhood: 'Bole', transactionType: 'LONG_TERM_RENT' },
-      { key: 'gbp', title: 'Modern London flat', propertyType: 'APARTMENT', price: '14000000', currency: 'GBP', bedrooms: 3, city: 'London', countryCode: 'GB', lat: 51.5, lng: -0.12 },
+      {
+        key: 'villa',
+        title: 'Modern villa with pool in Bole',
+        propertyType: 'VILLA',
+        price: '45000000',
+        bedrooms: 5,
+        neighborhood: 'Bole',
+      },
+      {
+        key: 'apt3',
+        title: 'Modern three bedroom apartment',
+        propertyType: 'APARTMENT',
+        price: '14500000',
+        bedrooms: 3,
+        neighborhood: 'Kazanchis',
+        amenities: ['Parking', 'Lift'],
+      },
+      {
+        key: 'apt2',
+        title: 'Cozy two bedroom apartment',
+        propertyType: 'APARTMENT',
+        price: '9000000',
+        bedrooms: 2,
+        neighborhood: 'Sarbet',
+        amenities: ['Lift'],
+      },
+      {
+        key: 'rent',
+        title: 'Furnished apartment for rent',
+        propertyType: 'APARTMENT',
+        price: '60000',
+        bedrooms: 2,
+        neighborhood: 'Bole',
+        transactionType: 'LONG_TERM_RENT',
+      },
+      {
+        key: 'gbp',
+        title: 'Modern London flat',
+        propertyType: 'APARTMENT',
+        price: '14000000',
+        currency: 'GBP',
+        bedrooms: 3,
+        city: 'London',
+        countryCode: 'GB',
+        lat: 51.5,
+        lng: -0.12,
+      },
     ] as const;
 
     for (const r of rows) {
@@ -58,7 +105,12 @@ describe('Marketplace search & listing detail (e2e)', () => {
   });
   afterAll(() => ctx.app.close());
 
-  const search = (q: string) => ctx.http().get(`${API}/properties?${q}`).expect(200).then((r) => r.body.data as { items: { id: string }[]; nextCursor: string | null });
+  const search = (q: string) =>
+    ctx
+      .http()
+      .get(`${API}/properties?${q}`)
+      .expect(200)
+      .then((r) => r.body.data as { items: { id: string }[]; nextCursor: string | null });
 
   it('full-text search matches prefixes and ignores drafts', async () => {
     const r = await search('q=mod');
@@ -72,7 +124,9 @@ describe('Marketplace search & listing detail (e2e)', () => {
 
   it('translates the brief example into structured filters', async () => {
     // "modern 3-bedroom apartment in Addis Ababa under 15 million ETB with parking"
-    const r = await search('q=modern&propertyType=APARTMENT&city=addis%20ababa&minBedrooms=3&maxPrice=15000000&currency=ETB&amenities=Parking');
+    const r = await search(
+      'q=modern&propertyType=APARTMENT&city=addis%20ababa&minBedrooms=3&maxPrice=15000000&currency=ETB&amenities=Parking',
+    );
     expect(r.items.map((i) => i.id)).toEqual([ids.apt3]);
   });
 

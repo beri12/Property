@@ -37,9 +37,7 @@ const password = z
 const phone = z.string().regex(/^\+[1-9]\d{6,14}$/, 'Use international format, e.g. +251911234567');
 
 /** Query-string boolean: "true"/"1" → true. */
-const queryBool = z
-  .union([z.boolean(), z.enum(['true', 'false', '1', '0'])])
-  .transform((v) => v === true || v === 'true' || v === '1');
+const queryBool = z.union([z.boolean(), z.enum(['true', 'false', '1', '0'])]).transform((v) => v === true || v === 'true' || v === '1');
 
 /* ------------------------------------------------------------------ */
 /* Auth                                                                */
@@ -149,10 +147,10 @@ export const createPropertySchema = z
     virtualTourUrl: z.url().optional(),
     location: propertyLocationSchema,
   })
-  .refine(
-    (p) => p.propertyType === 'LAND' || p.interiorAreaSqm !== undefined || p.landAreaSqm !== undefined,
-    { message: 'Provide an interior or land area', path: ['interiorAreaSqm'] },
-  );
+  .refine((p) => p.propertyType === 'LAND' || p.interiorAreaSqm !== undefined || p.landAreaSqm !== undefined, {
+    message: 'Provide an interior or land area',
+    path: ['interiorAreaSqm'],
+  });
 export type CreatePropertyInput = z.input<typeof createPropertySchema>;
 
 export const updatePropertySchema = z
@@ -199,7 +197,14 @@ export const propertySearchSchema = z.object({
   furnishing: z.enum(FurnishingStatus).optional(),
   amenities: z
     .union([z.string(), z.array(z.string())])
-    .transform((v) => (Array.isArray(v) ? v : v.split(',').map((s) => s.trim()).filter(Boolean)))
+    .transform((v) =>
+      Array.isArray(v)
+        ? v
+        : v
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean),
+    )
     .optional(),
   verifiedOnly: queryBool.optional(),
   featuredOnly: queryBool.optional(),

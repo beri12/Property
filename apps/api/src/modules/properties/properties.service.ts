@@ -50,7 +50,10 @@ export class PropertiesService {
   /* ----------------------------- favorites ---------------------------- */
 
   async addFavorite(userId: string, propertyId: string) {
-    const exists = await this.prisma.property.findFirst({ where: { id: propertyId, status: 'PUBLISHED', deletedAt: null }, select: { id: true } });
+    const exists = await this.prisma.property.findFirst({
+      where: { id: propertyId, status: 'PUBLISHED', deletedAt: null },
+      select: { id: true },
+    });
     if (!exists) throw notFound();
     await this.prisma.propertyFavorite.upsert({
       where: { userId_propertyId: { userId, propertyId } },
@@ -135,7 +138,13 @@ export class PropertiesService {
       },
       include: detailInclude,
     });
-    await this.audit.record({ actorId: userId, organizationId: m.organizationId, action: 'property.created', entityType: 'Property', entityId: p.id });
+    await this.audit.record({
+      actorId: userId,
+      organizationId: m.organizationId,
+      action: 'property.created',
+      entityType: 'Property',
+      entityId: p.id,
+    });
     return toDetail(p, { revealExact: true });
   }
 
@@ -162,7 +171,14 @@ export class PropertiesService {
       },
       include: detailInclude,
     });
-    await this.audit.record({ actorId: userId, organizationId: m.organizationId, action: 'property.updated', entityType: 'Property', entityId: id, metadata: Object.keys(input) });
+    await this.audit.record({
+      actorId: userId,
+      organizationId: m.organizationId,
+      action: 'property.updated',
+      entityType: 'Property',
+      entityId: id,
+      metadata: Object.keys(input),
+    });
     return toDetail(p, { revealExact: true });
   }
 
@@ -175,12 +191,21 @@ export class PropertiesService {
       this.assertCanEdit(m, userId, p.agentId);
       if (p.status === 'PUBLISHED') return;
       if (p.status === 'REJECTED') {
-        throw new BadRequestException({ code: 'LISTING_REJECTED', message: 'This listing was rejected by moderation; edit it and contact support.' });
+        throw new BadRequestException({
+          code: 'LISTING_REJECTED',
+          message: 'This listing was rejected by moderation; edit it and contact support.',
+        });
       }
       await this.entitlements.assertCapacity(m.organizationId, 'maxActiveListings', tx);
       await tx.property.update({ where: { id }, data: { status: 'PUBLISHED', publishedAt: p.publishedAt ?? new Date() } });
     });
-    await this.audit.record({ actorId: userId, organizationId: m.organizationId, action: 'property.published', entityType: 'Property', entityId: id });
+    await this.audit.record({
+      actorId: userId,
+      organizationId: m.organizationId,
+      action: 'property.published',
+      entityType: 'Property',
+      entityId: id,
+    });
     return this.getForOrg(m.organizationId, id);
   }
 
@@ -188,14 +213,26 @@ export class PropertiesService {
     const p = await this.ownedOrThrow(m.organizationId, id);
     this.assertCanEdit(m, userId, p.agentId);
     await this.prisma.property.update({ where: { id }, data: { status: 'ARCHIVED' } });
-    await this.audit.record({ actorId: userId, organizationId: m.organizationId, action: 'property.archived', entityType: 'Property', entityId: id });
+    await this.audit.record({
+      actorId: userId,
+      organizationId: m.organizationId,
+      action: 'property.archived',
+      entityType: 'Property',
+      entityId: id,
+    });
     return this.getForOrg(m.organizationId, id);
   }
 
   async remove(m: OrgMembership, userId: string, id: string): Promise<void> {
     await this.ownedOrThrow(m.organizationId, id);
     await this.prisma.property.update({ where: { id }, data: { deletedAt: new Date(), status: 'ARCHIVED' } });
-    await this.audit.record({ actorId: userId, organizationId: m.organizationId, action: 'property.deleted', entityType: 'Property', entityId: id });
+    await this.audit.record({
+      actorId: userId,
+      organizationId: m.organizationId,
+      action: 'property.deleted',
+      entityType: 'Property',
+      entityId: id,
+    });
   }
 
   /* ------------------------------ images ------------------------------ */
@@ -209,7 +246,12 @@ export class PropertiesService {
     return this.storage.presignImageUpload(`orgs/${m.organizationId}/properties/${id}`, contentType, sizeBytes);
   }
 
-  async attachImage(m: OrgMembership, userId: string, id: string, input: { storageKey: string; alt?: string; width?: number; height?: number }) {
+  async attachImage(
+    m: OrgMembership,
+    userId: string,
+    id: string,
+    input: { storageKey: string; alt?: string; width?: number; height?: number },
+  ) {
     const p = await this.ownedOrThrow(m.organizationId, id);
     this.assertCanEdit(m, userId, p.agentId);
     // The key must live under this listing's prefix — prevents attaching other tenants' files.
@@ -227,7 +269,15 @@ export class PropertiesService {
       throw new BadRequestException({ code: 'TOO_MANY_IMAGES', message: `A listing can have at most ${MAX_IMAGES_PER_LISTING} images` });
     }
     await this.prisma.propertyImage.create({
-      data: { propertyId: id, storageKey: input.storageKey, url: this.storage.publicUrl(input.storageKey), alt: input.alt, width: input.width, height: input.height, sortOrder: count },
+      data: {
+        propertyId: id,
+        storageKey: input.storageKey,
+        url: this.storage.publicUrl(input.storageKey),
+        alt: input.alt,
+        width: input.width,
+        height: input.height,
+        sortOrder: count,
+      },
     });
     return this.getForOrg(m.organizationId, id);
   }

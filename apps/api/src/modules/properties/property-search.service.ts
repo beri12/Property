@@ -142,7 +142,10 @@ export class PropertySearchService {
       include: summaryInclude,
     });
     const page = toPage(rows, limit, (last) => ({ id: last.id }));
-    const favorites = await this.favoritesFor(userId, page.items.map((r) => r.id));
+    const favorites = await this.favoritesFor(
+      userId,
+      page.items.map((r) => r.id),
+    );
     return { items: page.items.map((r) => toSummary(r, { favorites })), nextCursor: page.nextCursor };
   }
 
@@ -160,7 +163,10 @@ export class PropertySearchService {
       take: limit,
       include: summaryInclude,
     });
-    const favorites = await this.favoritesFor(userId, rows.map((r) => r.id));
+    const favorites = await this.favoritesFor(
+      userId,
+      rows.map((r) => r.id),
+    );
     return rows.map((r) => toSummary(r, { favorites }));
   }
 
@@ -184,7 +190,10 @@ export class PropertySearchService {
       orderBy: { publishedAt: 'desc' },
       include: summaryInclude,
     });
-    const favorites = await this.favoritesFor(userId, rows.map((r) => r.id));
+    const favorites = await this.favoritesFor(
+      userId,
+      rows.map((r) => r.id),
+    );
     return rows.map((r) => toSummary(r, { favorites }));
   }
 }

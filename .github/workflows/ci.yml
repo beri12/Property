@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: estatex
+          POSTGRES_PASSWORD: estatex
+          POSTGRES_DB: estatex_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U estatex"
+          --health-interval 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://estatex:estatex@localhost:5432/estatex_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build shared packages
+        run: npm run build:packages
+      - name: Generate Prisma client
+        run: npx -w @estatex/api prisma generate
+      - name: Typecheck
+        run: npm run typecheck --workspaces --if-present
+      - name: Lint
+        run: npm run lint --workspaces --if-present
+      - name: API tests (unit + e2e against PostgreSQL)
+        run: npm test -w @estatex/api
+      - name: Mobile bundle (Android)
+        working-directory: apps/mobile
+        run: npx expo export --platform android --output-dir /tmp/expo-android

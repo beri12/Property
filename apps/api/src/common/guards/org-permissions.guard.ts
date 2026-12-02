@@ -26,20 +26,14 @@ export class OrgPermissionsGuard implements CanActivate {
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const req = ctx.switchToHttp().getRequest<AuthedRequest>();
 
-    const platformRoles = this.reflector.getAllAndOverride<PlatformRole[] | undefined>(PLATFORM_ROLES, [
-      ctx.getHandler(),
-      ctx.getClass(),
-    ]);
+    const platformRoles = this.reflector.getAllAndOverride<PlatformRole[] | undefined>(PLATFORM_ROLES, [ctx.getHandler(), ctx.getClass()]);
     if (platformRoles?.length) {
       if (!req.user || !platformRoles.includes(req.user.platformRole)) {
         throw new ForbiddenException({ code: 'FORBIDDEN', message: 'Insufficient platform role' });
       }
     }
 
-    const perms = this.reflector.getAllAndOverride<Permission[] | undefined>(PERMISSIONS, [
-      ctx.getHandler(),
-      ctx.getClass(),
-    ]);
+    const perms = this.reflector.getAllAndOverride<Permission[] | undefined>(PERMISSIONS, [ctx.getHandler(), ctx.getClass()]);
     if (!perms) return true;
     if (!req.user) throw new ForbiddenException({ code: 'FORBIDDEN', message: 'Authentication required' });
 

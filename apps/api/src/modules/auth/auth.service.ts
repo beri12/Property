@@ -138,7 +138,11 @@ export class AuthService {
         data: { revokedAt: new Date() },
       });
       await this.audit.record({
-        actorId: existing.userId, action: 'auth.refresh_token_reuse', entityType: 'RefreshToken', entityId: existing.id, ip: meta.ip,
+        actorId: existing.userId,
+        action: 'auth.refresh_token_reuse',
+        entityType: 'RefreshToken',
+        entityId: existing.id,
+        ip: meta.ip,
       });
       throw invalid();
     }
@@ -178,7 +182,13 @@ export class AuthService {
       data: { consumedAt: new Date() },
     });
     await this.prisma.verificationToken.create({
-      data: { userId, purpose, target, tokenHash: sha256(purpose === 'PHONE_OTP' ? `${target}:${secret}` : secret), expiresAt: new Date(Date.now() + ttlMs) },
+      data: {
+        userId,
+        purpose,
+        target,
+        tokenHash: sha256(purpose === 'PHONE_OTP' ? `${target}:${secret}` : secret),
+        expiresAt: new Date(Date.now() + ttlMs),
+      },
     });
   }
 

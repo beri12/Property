@@ -12,11 +12,7 @@ const LOCALE_BY_CURRENCY: Record<CurrencyCode, string> = {
  * Formats a decimal-string amount for display. Uses Number only for display,
  * never for arithmetic on money.
  */
-export function formatMoney(
-  amount: string,
-  currency: CurrencyCode,
-  opts: { compact?: boolean; locale?: string } = {},
-): string {
+export function formatMoney(amount: string, currency: CurrencyCode, opts: { compact?: boolean; locale?: string } = {}): string {
   const value = Number(amount);
   if (!Number.isFinite(value)) return `${currency} ${amount}`;
   try {
@@ -28,7 +24,9 @@ export function formatMoney(
     }).format(value);
   } catch {
     // Hermes without full Intl data: fall back to a simple grouping.
-    return `${currency} ${Math.round(value).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
+    return `${currency} ${Math.round(value)
+      .toString()
+      .replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
   }
 }
 

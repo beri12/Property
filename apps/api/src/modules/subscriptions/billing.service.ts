@@ -109,19 +109,33 @@ export class BillingService {
     const sub = await this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${orgId}))`;
       const previous = await tx.subscription.count({ where: { organizationId: orgId } });
-      if (previous > 0) throw new ConflictException({ code: 'TRIAL_USED', message: 'This organization has already used its trial or subscribed' });
+      if (previous > 0)
+        throw new ConflictException({ code: 'TRIAL_USED', message: 'This organization has already used its trial or subscribed' });
       const now = new Date();
       const end = new Date(now.getTime() + plan.trialDays * 86_400_000);
       return tx.subscription.create({
         data: {
-          organizationId: orgId, planId: plan.id, status: 'TRIALING', interval: 'MONTHLY',
-          currency: country.defaultCurrency, amount: new Prisma.Decimal(0), provider: 'MANUAL',
-          currentPeriodStart: now, currentPeriodEnd: end, trialEndsAt: end,
+          organizationId: orgId,
+          planId: plan.id,
+          status: 'TRIALING',
+          interval: 'MONTHLY',
+          currency: country.defaultCurrency,
+          amount: new Prisma.Decimal(0),
+          provider: 'MANUAL',
+          currentPeriodStart: now,
+          currentPeriodEnd: end,
+          trialEndsAt: end,
         },
         include: { plan: true },
       });
     });
-    await this.audit.record({ actorId, organizationId: orgId, action: 'subscription.trial_started', entityType: 'Subscription', entityId: sub.id });
+    await this.audit.record({
+      actorId,
+      organizationId: orgId,
+      action: 'subscription.trial_started',
+      entityType: 'Subscription',
+      entityId: sub.id,
+    });
     return toSubscriptionDto(sub);
   }
 
@@ -136,17 +150,31 @@ export class BillingService {
       data: { cancelAtPeriodEnd: true, canceledAt: new Date() },
       include: { plan: true },
     });
-    await this.audit.record({ actorId, organizationId: orgId, action: 'subscription.canceled', entityType: 'Subscription', entityId: s.id });
+    await this.audit.record({
+      actorId,
+      organizationId: orgId,
+      action: 'subscription.canceled',
+      entityType: 'Subscription',
+      entityId: s.id,
+    });
     return toSubscriptionDto(s);
   }
 
   /* ------------------------------ checkout ------------------------------ */
 
-  async checkout(orgId: string, actorId: string, input: Required<Omit<CheckoutInput, 'couponCode'>> & { couponCode?: string }, idempotencyKey?: string) {
+  async checkout(
+    orgId: string,
+    actorId: string,
+    input: Required<Omit<CheckoutInput, 'couponCode'>> & { couponCode?: string },
+    idempotencyKey?: string,
+  ) {
     const adapter = this.adapters.get(input.provider);
     const allowed = await this.availableProviders(orgId);
     if (!adapter || !allowed.some((a) => a.code === input.provider)) {
-      throw new BadRequestException({ code: 'PROVIDER_UNAVAILABLE', message: `${input.provider} is not available for this organization's country` });
+      throw new BadRequestException({
+        code: 'PROVIDER_UNAVAILABLE',
+        message: `${input.provider} is not available for this organization's country`,
+      });
     }
     if (!adapter.supportedCurrencies.includes(input.currency)) {
       throw new BadRequestException({ code: 'CURRENCY_UNSUPPORTED', message: `${input.provider} does not support ${input.currency}` });
@@ -160,7 +188,10 @@ export class BillingService {
     const plan = await this.prisma.subscriptionPlan.findUnique({ where: { code: input.planCode }, include: { prices: true } });
     const price = plan?.prices.find((p) => p.currency === input.currency && p.interval === input.interval);
     if (!plan || !price) {
-      throw new BadRequestException({ code: 'PRICE_UNAVAILABLE', message: `No ${input.interval.toLowerCase()} ${input.currency} price for this plan` });
+      throw new BadRequestException({
+        code: 'PRICE_UNAVAILABLE',
+        message: `No ${input.interval.toLowerCase()} ${input.currency} price for this plan`,
+      });
     }
 
     let discount = new Prisma.Decimal(0);
@@ -169,12 +200,16 @@ export class BillingService {
       const c = await this.prisma.coupon.findUnique({ where: { code: input.couponCode.toUpperCase() } });
       const now = new Date();
       const valid =
-        c && c.isActive && c.validFrom <= now && (!c.validUntil || c.validUntil > now) &&
+        c &&
+        c.isActive &&
+        c.validFrom <= now &&
+        (!c.validUntil || c.validUntil > now) &&
         (c.maxRedemptions === null || c.redemptions < c.maxRedemptions) &&
         (c.discountType === 'PERCENT' || c.currency === input.currency);
       if (!valid) throw new BadRequestException({ code: 'INVALID_COUPON', message: 'This coupon is invalid or expired' });
       couponId = c.id;
-      discount = c.discountType === 'PERCENT' ? price.amount.mul(c.value).div(100).toDecimalPlaces(2) : Prisma.Decimal.min(c.value, price.amount);
+      discount =
+        c.discountType === 'PERCENT' ? price.amount.mul(c.value).div(100).toDecimalPlaces(2) : Prisma.Decimal.min(c.value, price.amount);
     }
     const total = price.amount.sub(discount);
 
@@ -218,7 +253,14 @@ export class BillingService {
     if (result.providerRef) {
       await this.prisma.payment.update({ where: { id: payment.id }, data: { providerRef: result.providerRef } });
     }
-    await this.audit.record({ actorId, organizationId: orgId, action: 'billing.checkout_created', entityType: 'Payment', entityId: payment.id, metadata: { plan: plan.code, provider: input.provider } });
+    await this.audit.record({
+      actorId,
+      organizationId: orgId,
+      action: 'billing.checkout_created',
+      entityType: 'Payment',
+      entityId: payment.id,
+      metadata: { plan: plan.code, provider: input.provider },
+    });
     return this.checkoutResponse(payment.id, payment.status, result.redirectUrl ?? null, result.instructions ?? null);
   }
 
@@ -240,7 +282,10 @@ export class BillingService {
    * Idempotent: a second call for the same payment is a no-op. Amount and
    * currency are reconciled against what we charged.
    */
-  async markPaymentSucceeded(paymentId: string, reported: { amount?: string; currency?: string; providerRef?: string; confirmedById?: string }) {
+  async markPaymentSucceeded(
+    paymentId: string,
+    reported: { amount?: string; currency?: string; providerRef?: string; confirmedById?: string },
+  ) {
     const result = await this.prisma.$transaction(async (tx) => {
       const payment = await tx.payment.findUnique({ where: { id: paymentId } });
       if (!payment) throw new NotFoundException({ code: 'PAYMENT_NOT_FOUND', message: 'Payment not found' });
@@ -249,10 +294,16 @@ export class BillingService {
       if (fresh.status === 'SUCCEEDED') return null;
 
       if (reported.currency && reported.currency !== fresh.currency) {
-        throw new ConflictException({ code: 'RECONCILIATION_MISMATCH', message: `Currency mismatch: expected ${fresh.currency}, got ${reported.currency}` });
+        throw new ConflictException({
+          code: 'RECONCILIATION_MISMATCH',
+          message: `Currency mismatch: expected ${fresh.currency}, got ${reported.currency}`,
+        });
       }
       if (reported.amount && !new Prisma.Decimal(reported.amount).equals(fresh.amount)) {
-        throw new ConflictException({ code: 'RECONCILIATION_MISMATCH', message: `Amount mismatch: expected ${fresh.amount.toFixed(2)}, got ${reported.amount}` });
+        throw new ConflictException({
+          code: 'RECONCILIATION_MISMATCH',
+          message: `Amount mismatch: expected ${fresh.amount.toFixed(2)}, got ${reported.amount}`,
+        });
       }
 
       const now = new Date();
@@ -267,7 +318,11 @@ export class BillingService {
 
       const plan = await tx.subscriptionPlan.findUniqueOrThrow({ where: { code: purpose.planCode } });
       const current = await tx.subscription.findFirst({
-        where: { organizationId: fresh.organizationId, status: { in: ['ACTIVE', 'TRIALING', 'GRACE_PERIOD', 'PAST_DUE'] }, currentPeriodStart: { lte: now } },
+        where: {
+          organizationId: fresh.organizationId,
+          status: { in: ['ACTIVE', 'TRIALING', 'GRACE_PERIOD', 'PAST_DUE'] },
+          currentPeriodStart: { lte: now },
+        },
         orderBy: { createdAt: 'desc' },
         include: { plan: true },
       });
@@ -301,7 +356,13 @@ export class BillingService {
       if (fresh.invoiceId) {
         await tx.invoice.update({
           where: { id: fresh.invoiceId },
-          data: { status: 'PAID', paidAt: now, subscriptionId: sub.id, periodStart: sub.currentPeriodStart, periodEnd: sub.currentPeriodEnd },
+          data: {
+            status: 'PAID',
+            paidAt: now,
+            subscriptionId: sub.id,
+            periodStart: sub.currentPeriodStart,
+            periodEnd: sub.currentPeriodEnd,
+          },
         });
       }
       return { organizationId: fresh.organizationId, subscriptionId: sub.id };
@@ -310,10 +371,15 @@ export class BillingService {
     if (result) {
       await this.inquiries.unlockWithinQuota(result.organizationId);
       await this.audit.record({
-        actorId: reported.confirmedById, organizationId: result.organizationId, action: 'billing.payment_succeeded', entityType: 'Payment', entityId: paymentId,
+        actorId: reported.confirmedById,
+        organizationId: result.organizationId,
+        action: 'billing.payment_succeeded',
+        entityType: 'Payment',
+        entityId: paymentId,
       });
       const org = await this.prisma.organization.findUnique({ where: { id: result.organizationId } });
-      if (org?.email) await this.notifications.send({ channel: 'email', to: org.email, template: 'payment_succeeded', data: { paymentId } });
+      if (org?.email)
+        await this.notifications.send({ channel: 'email', to: org.email, template: 'payment_succeeded', data: { paymentId } });
     }
   }
 
@@ -325,7 +391,12 @@ export class BillingService {
       ...(payment.invoiceId ? [this.prisma.invoice.update({ where: { id: payment.invoiceId }, data: { status: 'VOID' } })] : []),
     ]);
     if (payment.organization.email) {
-      await this.notifications.send({ channel: 'email', to: payment.organization.email, template: 'payment_failed', data: { paymentId, reason } });
+      await this.notifications.send({
+        channel: 'email',
+        to: payment.organization.email,
+        template: 'payment_failed',
+        data: { paymentId, reason },
+      });
     }
   }
 
@@ -352,7 +423,12 @@ export class BillingService {
 
     const record = await this.prisma.paymentWebhookEvent.upsert({
       where: { provider_eventId: { provider, eventId: event.eventId } },
-      create: { provider, eventId: event.eventId, type: event.type, payload: JSON.parse(rawBody.toString('utf8')) as Prisma.InputJsonValue },
+      create: {
+        provider,
+        eventId: event.eventId,
+        type: event.type,
+        payload: JSON.parse(rawBody.toString('utf8')) as Prisma.InputJsonValue,
+      },
       update: {},
     });
     if (record.processedAt) return { received: true, duplicate: true };
@@ -415,18 +491,31 @@ export class BillingService {
   async invoices(orgId: string) {
     const rows = await this.prisma.invoice.findMany({ where: { organizationId: orgId }, orderBy: { createdAt: 'desc' }, take: 100 });
     return rows.map((i) => ({
-      id: i.id, number: i.number, status: i.status, currency: i.currency,
-      subtotal: i.subtotal.toFixed(2), discount: i.discount.toFixed(2), total: i.total.toFixed(2),
-      periodStart: i.periodStart?.toISOString() ?? null, periodEnd: i.periodEnd?.toISOString() ?? null,
-      paidAt: i.paidAt?.toISOString() ?? null, createdAt: i.createdAt.toISOString(),
+      id: i.id,
+      number: i.number,
+      status: i.status,
+      currency: i.currency,
+      subtotal: i.subtotal.toFixed(2),
+      discount: i.discount.toFixed(2),
+      total: i.total.toFixed(2),
+      periodStart: i.periodStart?.toISOString() ?? null,
+      periodEnd: i.periodEnd?.toISOString() ?? null,
+      paidAt: i.paidAt?.toISOString() ?? null,
+      createdAt: i.createdAt.toISOString(),
     }));
   }
 
   async payments(orgId: string) {
     const rows = await this.prisma.payment.findMany({ where: { organizationId: orgId }, orderBy: { createdAt: 'desc' }, take: 100 });
     return rows.map((p) => ({
-      id: p.id, provider: p.provider, status: p.status, currency: p.currency, amount: p.amount.toFixed(2),
-      providerRef: p.providerRef, failureReason: p.failureReason, createdAt: p.createdAt.toISOString(),
+      id: p.id,
+      provider: p.provider,
+      status: p.status,
+      currency: p.currency,
+      amount: p.amount.toFixed(2),
+      providerRef: p.providerRef,
+      failureReason: p.failureReason,
+      createdAt: p.createdAt.toISOString(),
     }));
   }
 }

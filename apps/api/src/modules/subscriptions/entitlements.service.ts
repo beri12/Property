@@ -12,7 +12,11 @@ export class PlanLimitException extends HttpException {
     super(
       {
         code: 'PLAN_LIMIT_REACHED',
-        message: `Your plan allows ${limit} ${key.replace(/^max|^monthly/, '').replace(/([A-Z])/g, ' $1').trim().toLowerCase()}. Upgrade to add more.`,
+        message: `Your plan allows ${limit} ${key
+          .replace(/^max|^monthly/, '')
+          .replace(/([A-Z])/g, ' $1')
+          .trim()
+          .toLowerCase()}. Upgrade to add more.`,
         details: { entitlement: key, limit },
       },
       HttpStatus.PAYMENT_REQUIRED,
@@ -57,7 +61,9 @@ export class EntitlementsService {
     monthStart.setUTCDate(1);
     monthStart.setUTCHours(0, 0, 0, 0);
     // Sequential on purpose: `tx` may be a single transaction connection.
-    const activeListings = await tx.property.count({ where: { organizationId, deletedAt: null, status: { in: [...ACTIVE_LISTING_STATUSES] } } });
+    const activeListings = await tx.property.count({
+      where: { organizationId, deletedAt: null, status: { in: [...ACTIVE_LISTING_STATUSES] } },
+    });
     const teamMembers = await tx.organizationMember.count({ where: { organizationId } });
     const leads = await tx.propertyInquiry.count({ where: { organizationId, createdAt: { gte: monthStart } } });
     return {

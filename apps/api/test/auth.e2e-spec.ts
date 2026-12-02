@@ -20,8 +20,16 @@ describe('Auth (e2e)', () => {
 
   it('rejects duplicate emails and weak passwords', async () => {
     const u = await registerUser(ctx);
-    await ctx.http().post(`${API}/auth/register`).send({ email: u.email, password: 'CorrectHorse42!', firstName: 'A', lastName: 'B' }).expect(409);
-    const weak = await ctx.http().post(`${API}/auth/register`).send({ email: 'x@example.com', password: 'short', firstName: 'A', lastName: 'B' }).expect(400);
+    await ctx
+      .http()
+      .post(`${API}/auth/register`)
+      .send({ email: u.email, password: 'CorrectHorse42!', firstName: 'A', lastName: 'B' })
+      .expect(409);
+    const weak = await ctx
+      .http()
+      .post(`${API}/auth/register`)
+      .send({ email: 'x@example.com', password: 'short', firstName: 'A', lastName: 'B' })
+      .expect(400);
     expect(weak.body.error.code).toBe('VALIDATION_FAILED');
   });
 

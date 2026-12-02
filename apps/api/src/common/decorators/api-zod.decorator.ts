@@ -20,8 +20,6 @@ export function ApiZodQuery(schema: z.ZodType) {
   const json = toOpenApi(schema);
   const required = new Set(json.required ?? []);
   return applyDecorators(
-    ...Object.entries(json.properties ?? {}).map(([name, prop]) =>
-      ApiQuery({ name, required: required.has(name), schema: prop as never }),
-    ),
+    ...Object.entries(json.properties ?? {}).map(([name, prop]) => ApiQuery({ name, required: required.has(name), schema: prop as never })),
   );
 }

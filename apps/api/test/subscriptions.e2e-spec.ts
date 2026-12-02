@@ -67,12 +67,22 @@ describe('Subscriptions, entitlements & payments (e2e)', () => {
 
   it('enforces the team member limit', async () => {
     const other = await registerUser(ctx);
-    const r = await ctx.http().post(`${API}/organizations/${orgId}/members`).set(auth(owner)).send({ email: other.email, role: 'BROKER' }).expect(402);
+    const r = await ctx
+      .http()
+      .post(`${API}/organizations/${orgId}/members`)
+      .set(auth(owner))
+      .send({ email: other.email, role: 'BROKER' })
+      .expect(402);
     expect(r.body.error.details.entitlement).toBe('maxTeamMembers');
   });
 
   it('starts a one-time trial that raises limits', async () => {
-    const trial = await ctx.http().post(`${API}/organizations/${orgId}/subscription/trial`).set(auth(owner)).send({ planCode: 'PROFESSIONAL' }).expect(201);
+    const trial = await ctx
+      .http()
+      .post(`${API}/organizations/${orgId}/subscription/trial`)
+      .set(auth(owner))
+      .send({ planCode: 'PROFESSIONAL' })
+      .expect(201);
     expect(trial.body.data).toMatchObject({ status: 'TRIALING', planCode: 'PROFESSIONAL' });
     await ctx.http().post(`${API}/organizations/${orgId}/subscription/trial`).set(auth(owner)).send({ planCode: 'BUSINESS' }).expect(409);
     const usage = await ctx.http().get(`${API}/organizations/${orgId}/subscription/usage`).set(auth(owner)).expect(200);
@@ -153,8 +163,13 @@ describe('Subscriptions, entitlements & payments (e2e)', () => {
       });
       return ctx.prisma.payment.create({
         data: {
-          organizationId: orgId, invoiceId: invoice.id, provider: 'STRIPE', currency, amount: new Prisma.Decimal(amount),
-          idempotencyKey: `t-${Date.now()}-${Math.random()}`, purpose: { kind: 'subscription', planCode: 'STARTER', interval: 'MONTHLY', couponId: null },
+          organizationId: orgId,
+          invoiceId: invoice.id,
+          provider: 'STRIPE',
+          currency,
+          amount: new Prisma.Decimal(amount),
+          idempotencyKey: `t-${Date.now()}-${Math.random()}`,
+          purpose: { kind: 'subscription', planCode: 'STARTER', interval: 'MONTHLY', couponId: null },
         },
       });
     }
@@ -178,7 +193,13 @@ describe('Subscriptions, entitlements & payments (e2e)', () => {
         .send(body)
         .expect(400);
       const stale = stripeSignature(body, undefined, Math.floor(Date.now() / 1000) - 3600);
-      await ctx.http().post(`${API}/webhooks/payments/STRIPE`).set('Content-Type', 'application/json').set('Stripe-Signature', stale).send(body).expect(400);
+      await ctx
+        .http()
+        .post(`${API}/webhooks/payments/STRIPE`)
+        .set('Content-Type', 'application/json')
+        .set('Stripe-Signature', stale)
+        .send(body)
+        .expect(400);
       expect((await ctx.prisma.payment.findUniqueOrThrow({ where: { id: p.id } })).status).toBe('PENDING');
     });
 
@@ -186,7 +207,12 @@ describe('Subscriptions, entitlements & payments (e2e)', () => {
       const p = await pendingStripePayment();
       const body = completedEvent(p.id, 2900);
       const send = () =>
-        ctx.http().post(`${API}/webhooks/payments/STRIPE`).set('Content-Type', 'application/json').set('Stripe-Signature', stripeSignature(body)).send(body);
+        ctx
+          .http()
+          .post(`${API}/webhooks/payments/STRIPE`)
+          .set('Content-Type', 'application/json')
+          .set('Stripe-Signature', stripeSignature(body))
+          .send(body);
       await send().expect(200);
       const dup = await send().expect(200);
       expect(dup.body.data.duplicate).toBe(true);
@@ -199,7 +225,13 @@ describe('Subscriptions, entitlements & payments (e2e)', () => {
     it('refuses to activate when the paid amount does not reconcile', async () => {
       const p = await pendingStripePayment();
       const body = completedEvent(p.id, 100, 'gbp', 'evt_short');
-      await ctx.http().post(`${API}/webhooks/payments/STRIPE`).set('Content-Type', 'application/json').set('Stripe-Signature', stripeSignature(body)).send(body).expect(409);
+      await ctx
+        .http()
+        .post(`${API}/webhooks/payments/STRIPE`)
+        .set('Content-Type', 'application/json')
+        .set('Stripe-Signature', stripeSignature(body))
+        .send(body)
+        .expect(409);
       expect((await ctx.prisma.payment.findUniqueOrThrow({ where: { id: p.id } })).status).toBe('PENDING');
       const evt = await ctx.prisma.paymentWebhookEvent.findFirstOrThrow({ where: { eventId: 'evt_short' } });
       expect(evt.processedAt).toBeNull();
@@ -209,8 +241,12 @@ describe('Subscriptions, entitlements & payments (e2e)', () => {
 
   describe('lifecycle', () => {
     it('moves lapsed subscriptions to grace, then expires them back to Free limits', async () => {
-      await ctx.http().post(`${API}/organizations/${orgId}/subscription/checkout`).set(auth(owner))
-        .send({ planCode: 'STARTER', interval: 'MONTHLY', currency: 'ETB', provider: 'MANUAL' }).expect(201);
+      await ctx
+        .http()
+        .post(`${API}/organizations/${orgId}/subscription/checkout`)
+        .set(auth(owner))
+        .send({ planCode: 'STARTER', interval: 'MONTHLY', currency: 'ETB', provider: 'MANUAL' })
+        .expect(201);
       const payment = await ctx.prisma.payment.findFirstOrThrow({ where: { organizationId: orgId } });
       const billing = ctx.app.get((await import('../src/modules/subscriptions/billing.service')).BillingService);
       await billing.markPaymentSucceeded(payment.id, {});
@@ -232,18 +268,31 @@ describe('Subscriptions, entitlements & payments (e2e)', () => {
       // Pretend 20 leads (the Free quota) already arrived this month.
       const property = await ctx.prisma.property.findUniqueOrThrow({ where: { id } });
       await ctx.prisma.propertyInquiry.createMany({
-        data: Array.from({ length: 20 }, () => ({ propertyId: id, organizationId: property.organizationId, message: 'earlier lead', name: 'x', email: 'x@example.com' })),
+        data: Array.from({ length: 20 }, () => ({
+          propertyId: id,
+          organizationId: property.organizationId,
+          message: 'earlier lead',
+          name: 'x',
+          email: 'x@example.com',
+        })),
       });
 
-      await ctx.http().post(`${API}/properties/${id}/inquiries`)
-        .send({ message: 'I would like to view it', name: 'Guest Buyer', email: 'buyer@example.com' }).expect(201);
+      await ctx
+        .http()
+        .post(`${API}/properties/${id}/inquiries`)
+        .send({ message: 'I would like to view it', name: 'Guest Buyer', email: 'buyer@example.com' })
+        .expect(201);
 
       const list = await ctx.http().get(`${API}/organizations/${orgId}/inquiries?limit=1`).set(auth(owner)).expect(200);
       expect(list.body.data.items[0]).toMatchObject({ email: null, name: null, message: 'Upgrade your plan to view this lead.' });
 
       // Upgrade (manual payment confirmed) unlocks it.
-      await ctx.http().post(`${API}/organizations/${orgId}/subscription/checkout`).set(auth(owner))
-        .send({ planCode: 'STARTER', interval: 'MONTHLY', currency: 'ETB', provider: 'MANUAL' }).expect(201);
+      await ctx
+        .http()
+        .post(`${API}/organizations/${orgId}/subscription/checkout`)
+        .set(auth(owner))
+        .send({ planCode: 'STARTER', interval: 'MONTHLY', currency: 'ETB', provider: 'MANUAL' })
+        .expect(201);
       const payment = await ctx.prisma.payment.findFirstOrThrow({ where: { organizationId: orgId } });
       const billing = ctx.app.get((await import('../src/modules/subscriptions/billing.service')).BillingService);
       await billing.markPaymentSucceeded(payment.id, {});

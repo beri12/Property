@@ -81,12 +81,24 @@ export function listingInput(overrides: Partial<CreatePropertyInput> = {}): Crea
     bathrooms: 2,
     interiorAreaSqm: 140,
     amenities: ['Parking'],
-    location: { countryCode: 'ET', city: 'Addis Ababa', neighborhood: 'Bole', addressLine: 'House 12, Africa Ave', latitude: 8.99581, longitude: 38.78694 },
+    location: {
+      countryCode: 'ET',
+      city: 'Addis Ababa',
+      neighborhood: 'Bole',
+      addressLine: 'House 12, Africa Ave',
+      latitude: 8.99581,
+      longitude: 38.78694,
+    },
     ...overrides,
   };
 }
 
-export async function createListing(ctx: TestContext, user: TestUser, orgId: string, overrides: Partial<CreatePropertyInput> = {}): Promise<string> {
+export async function createListing(
+  ctx: TestContext,
+  user: TestUser,
+  orgId: string,
+  overrides: Partial<CreatePropertyInput> = {},
+): Promise<string> {
   const res = await ctx
     .http()
     .post(`${API}/organizations/${orgId}/properties`)

@@ -58,6 +58,8 @@ export function toMinorUnits(amount: string, decimals = 2): number {
 
 export function fromMinorUnits(minor: number, decimals = 2): string {
   const neg = minor < 0;
-  const s = Math.abs(minor).toString().padStart(decimals + 1, '0');
+  const s = Math.abs(minor)
+    .toString()
+    .padStart(decimals + 1, '0');
   return `${neg ? '-' : ''}${s.slice(0, -decimals)}.${s.slice(-decimals)}`;
 }

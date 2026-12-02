@@ -152,8 +152,7 @@ export class EstateXApi {
       if (t) await this.request<void>('POST', '/auth/logout', { body: { refreshToken: t.refreshToken } }).catch(() => undefined);
       await this.opts.tokenStore.set(null);
     },
-    requestPasswordReset: (email: string) =>
-      this.request<{ ok: true }>('POST', '/auth/password/forgot', { body: { email }, auth: false }),
+    requestPasswordReset: (email: string) => this.request<{ ok: true }>('POST', '/auth/password/forgot', { body: { email }, auth: false }),
     resetPassword: (token: string, password: string) =>
       this.request<{ ok: true }>('POST', '/auth/password/reset', { body: { token, password }, auth: false }),
     verifyEmail: (token: string) => this.request<{ ok: true }>('POST', '/auth/email/verify', { body: { token }, auth: false }),
@@ -168,23 +167,20 @@ export class EstateXApi {
     update: (input: UpdateProfileInput) => this.request<UserDto>('PATCH', '/me', { body: input }),
     favorites: (query?: { cursor?: string; limit?: number }) =>
       this.request<CursorPage<PropertySummaryDto>>('GET', '/me/favorites', { query }),
-    inquiries: (query?: { cursor?: string; limit?: number }) =>
-      this.request<CursorPage<InquiryDto>>('GET', '/me/inquiries', { query }),
+    inquiries: (query?: { cursor?: string; limit?: number }) => this.request<CursorPage<InquiryDto>>('GET', '/me/inquiries', { query }),
   };
 
   /* -------------------------- marketplace ------------------------- */
 
   readonly properties = {
-    search: (query: PropertySearchInput) =>
-      this.request<CursorPage<PropertySummaryDto>>('GET', '/properties', { query: query as Query }),
+    search: (query: PropertySearchInput) => this.request<CursorPage<PropertySummaryDto>>('GET', '/properties', { query: query as Query }),
     featured: (query?: { countryCode?: string; limit?: number }) =>
       this.request<PropertySummaryDto[]>('GET', '/properties/featured', { query }),
     get: (idOrSlug: string) => this.request<PropertyDetailDto>('GET', `/properties/${encodeURIComponent(idOrSlug)}`),
     similar: (id: string) => this.request<PropertySummaryDto[]>('GET', `/properties/${id}/similar`),
     favorite: (id: string) => this.request<{ isFavorite: true }>('PUT', `/properties/${id}/favorite`),
     unfavorite: (id: string) => this.request<void>('DELETE', `/properties/${id}/favorite`),
-    inquire: (id: string, input: CreateInquiryInput) =>
-      this.request<InquiryDto>('POST', `/properties/${id}/inquiries`, { body: input }),
+    inquire: (id: string, input: CreateInquiryInput) => this.request<InquiryDto>('POST', `/properties/${id}/inquiries`, { body: input }),
   };
 
   readonly countries = {
@@ -213,7 +209,9 @@ export class EstateXApi {
     usage: (orgId: string) => this.request<UsageDto>('GET', `/organizations/${orgId}/subscription/usage`, { orgId }),
     checkout: (orgId: string, input: CheckoutInput) =>
       this.request<{ paymentId: string; status: string; redirectUrl: string | null; instructions: string | null }>(
-        'POST', `/organizations/${orgId}/subscription/checkout`, { body: input, orgId },
+        'POST',
+        `/organizations/${orgId}/subscription/checkout`,
+        { body: input, orgId },
       ),
   };
 

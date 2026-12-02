@@ -54,7 +54,13 @@ export class OrganizationsService {
         members: { create: { userId, role: 'OWNER' } },
       },
     });
-    await this.audit.record({ actorId: userId, organizationId: org.id, action: 'organization.created', entityType: 'Organization', entityId: org.id });
+    await this.audit.record({
+      actorId: userId,
+      organizationId: org.id,
+      action: 'organization.created',
+      entityType: 'Organization',
+      entityId: org.id,
+    });
     return toOrganizationDto(org);
   }
 
@@ -66,16 +72,32 @@ export class OrganizationsService {
 
   async update(orgId: string, actorId: string, input: UpdateOrganizationInput) {
     const org = await this.prisma.organization.update({ where: { id: orgId }, data: input });
-    await this.audit.record({ actorId, organizationId: orgId, action: 'organization.updated', entityType: 'Organization', entityId: orgId, metadata: Object.keys(input) });
+    await this.audit.record({
+      actorId,
+      organizationId: orgId,
+      action: 'organization.updated',
+      entityType: 'Organization',
+      entityId: orgId,
+      metadata: Object.keys(input),
+    });
     return toOrganizationDto(org);
   }
 
   async softDelete(orgId: string, actorId: string) {
     await this.prisma.$transaction([
       this.prisma.organization.update({ where: { id: orgId }, data: { deletedAt: new Date() } }),
-      this.prisma.property.updateMany({ where: { organizationId: orgId, deletedAt: null }, data: { status: 'ARCHIVED', deletedAt: new Date() } }),
+      this.prisma.property.updateMany({
+        where: { organizationId: orgId, deletedAt: null },
+        data: { status: 'ARCHIVED', deletedAt: new Date() },
+      }),
     ]);
-    await this.audit.record({ actorId, organizationId: orgId, action: 'organization.deleted', entityType: 'Organization', entityId: orgId });
+    await this.audit.record({
+      actorId,
+      organizationId: orgId,
+      action: 'organization.deleted',
+      entityType: 'Organization',
+      entityId: orgId,
+    });
   }
 
   async members(orgId: string): Promise<MemberDto[]> {
@@ -118,9 +140,19 @@ export class OrganizationsService {
     });
 
     const org = await this.prisma.organization.findUniqueOrThrow({ where: { id: actor.organizationId } });
-    await this.notifications.send({ channel: 'email', to: user.email, template: 'organization_invite', data: { organization: org.name, role: input.role } });
+    await this.notifications.send({
+      channel: 'email',
+      to: user.email,
+      template: 'organization_invite',
+      data: { organization: org.name, role: input.role },
+    });
     await this.audit.record({
-      actorId, organizationId: actor.organizationId, action: 'member.added', entityType: 'User', entityId: user.id, metadata: { role: input.role },
+      actorId,
+      organizationId: actor.organizationId,
+      action: 'member.added',
+      entityType: 'User',
+      entityId: user.id,
+      metadata: { role: input.role },
     });
     return {
       userId: user.id,
@@ -146,7 +178,14 @@ export class OrganizationsService {
       where: { organizationId_userId: { organizationId: actor.organizationId, userId } },
       data: { role },
     });
-    await this.audit.record({ actorId, organizationId: actor.organizationId, action: 'member.role_changed', entityType: 'User', entityId: userId, metadata: { role } });
+    await this.audit.record({
+      actorId,
+      organizationId: actor.organizationId,
+      action: 'member.role_changed',
+      entityType: 'User',
+      entityId: userId,
+      metadata: { role },
+    });
   }
 
   async removeMember(actor: OrgMembership, actorId: string, userId: string) {
@@ -159,6 +198,12 @@ export class OrganizationsService {
       throw new ForbiddenException({ code: 'PERMISSION_DENIED', message: 'Only the owner can remove an administrator' });
     }
     await this.prisma.organizationMember.delete({ where: { organizationId_userId: { organizationId: actor.organizationId, userId } } });
-    await this.audit.record({ actorId, organizationId: actor.organizationId, action: 'member.removed', entityType: 'User', entityId: userId });
+    await this.audit.record({
+      actorId,
+      organizationId: actor.organizationId,
+      action: 'member.removed',
+      entityType: 'User',
+      entityId: userId,
+    });
   }
 }
