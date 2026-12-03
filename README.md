@@ -45,7 +45,7 @@ npm run build:packages
 ```
 
 ```bash
-cp apps/api/.env.example apps/api/.env   # then set JWT_ACCESS_SECRET (openssl rand -base64 48)
+cp apps/api/.env.example apps/api/.env   # then set DATABASE_URL / TEST_DATABASE_URL (your Postgres password) and JWT_ACCESS_SECRET
 ```
 
 ```bash

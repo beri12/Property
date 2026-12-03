@@ -1,3 +1,5 @@
+// Loads apps/api/.env so TEST_DATABASE_URL can be set there (test/env.ts overrides everything else).
+import 'dotenv/config';
 import swc from 'unplugin-swc';
 import { defineConfig } from 'vitest/config';
 
